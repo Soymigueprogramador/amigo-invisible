@@ -413,3 +413,143 @@ button:disabled {
   border: 1px solid #ef4444;
   color: #fecaca;
 }
+
+
+
+
+
+
+/* ========================================
+   FASE 3 - SORTEO
+======================================== */
+
+.draw-section {
+  margin-top: 30px;
+  padding: 28px;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 16px;
+}
+
+.draw-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  color: #a78bfa;
+}
+
+.draw-header h2 {
+  color: #f8fafc;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.draw-header p {
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.draw-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.draw-summary div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  color: #c4b5fd;
+  background: #1e1b4b;
+  border: 1px solid #4c1d95;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-draw {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px;
+  color: #ffffff;
+  background: #7c3aed;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-draw:hover:not(:disabled) {
+  background: #6d28d9;
+  transform: translateY(-2px);
+}
+
+.btn-draw:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.draw-section > .form-hint {
+  text-align: center;
+}
+
+.draw-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 18px;
+  color: #86efac;
+  background: #14532d33;
+  border: 1px solid #22c55e;
+  border-radius: 12px;
+}
+
+.draw-success svg {
+  flex-shrink: 0;
+}
+
+.draw-success h3 {
+  margin-bottom: 6px;
+  color: #bbf7d0;
+  font-size: 15px;
+}
+
+.draw-success p {
+  color: #86efac;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Responsive */
+
+@media (max-width: 550px) {
+  .draw-section {
+    padding: 18px;
+  }
+
+  .draw-header {
+    align-items: flex-start;
+  }
+
+  .draw-header h2 {
+    font-size: 17px;
+  }
+
+  .draw-summary {
+    flex-direction: column;
+  }
+
+  .draw-summary div {
+    width: 100%;
+  }
+}

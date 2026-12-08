@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Gift, Users } from "lucide-react";
+import {
+  Gift,
+  Users,
+  Shuffle,
+  CheckCircle,
+} from "lucide-react";
 
 import ParticipantForm from "../components/ParticipantForm";
 import ParticipantList from "../components/ParticipantList";
@@ -14,15 +19,40 @@ import {
   setCouple,
 } from "../services/participantService";
 
+import {
+  generateDraw,
+  saveDraw,
+  getSavedDraw,
+  clearSavedDraw,
+} from "../services/drawService";
+
 function Home() {
   const [participants, setParticipants] = useState([]);
   const [editingParticipant, setEditingParticipant] = useState(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+  const [drawResult, setDrawResult] = useState(null);
 
   useEffect(() => {
-    setParticipants(getParticipants());
+    const currentParticipants = getParticipants();
+
+    setParticipants(currentParticipants);
+
+    const savedDraw = getSavedDraw(currentParticipants);
+
+    if (savedDraw) {
+      setDrawResult(savedDraw.assignments);
+    }
   }, []);
+
+  const refreshParticipants = () => {
+    setParticipants(getParticipants());
+  };
+
+  const invalidateDraw = () => {
+    setDrawResult(null);
+    clearSavedDraw();
+  };
 
   const handleAddParticipant = (participant) => {
     const success = addParticipant(participant);
@@ -33,7 +63,9 @@ function Home() {
       return false;
     }
 
-    setParticipants(getParticipants());
+    refreshParticipants();
+    invalidateDraw();
+
     setMessage("Participante agregado correctamente.");
     setMessageType("success");
 
@@ -62,7 +94,9 @@ function Home() {
     });
 
     if (success) {
-      setParticipants(getParticipants());
+      refreshParticipants();
+      invalidateDraw();
+
       setEditingParticipant(null);
       setMessage("Participante actualizado correctamente.");
       setMessageType("success");
@@ -82,7 +116,9 @@ function Home() {
     const success = deleteParticipant(id);
 
     if (success) {
-      setParticipants(getParticipants());
+      refreshParticipants();
+      invalidateDraw();
+
       setMessage("Participante eliminado correctamente.");
       setMessageType("success");
     } else {
@@ -95,7 +131,9 @@ function Home() {
     const success = setCouple(firstId, secondId);
 
     if (success) {
-      setParticipants(getParticipants());
+      refreshParticipants();
+      invalidateDraw();
+
       setMessage("Pareja registrada correctamente.");
       setMessageType("success");
     } else {
@@ -121,6 +159,42 @@ function Home() {
     handleUpdateParticipant(editingParticipant);
   };
 
+  const handleGenerateDraw = () => {
+    const isRedraw = Boolean(drawResult);
+
+    const confirmationMessage = isRedraw
+      ? "Ya existe un sorteo. ¿Estás seguro de que querés generar uno nuevo? El resultado anterior será reemplazado."
+      : "¿Estás seguro de que querés realizar el sorteo? Se generarán las asignaciones de todos los participantes.";
+
+    const confirmed = window.confirm(confirmationMessage);
+
+    if (!confirmed) return;
+
+    const result = generateDraw(participants);
+
+    if (!result.success) {
+      setMessage(result.error);
+      setMessageType("error");
+      return;
+    }
+
+    const saved = saveDraw(participants, result.assignments);
+
+    if (!saved) {
+      setMessage(
+        "El sorteo se generó, pero no se pudo guardar. Revisá el almacenamiento del navegador."
+      );
+      setMessageType("error");
+      return;
+    }
+
+    setDrawResult(result.assignments);
+
+    // Evita mostrar una notificación duplicada.
+    setMessage("");
+    setMessageType("");
+  };
+
   const getPartnerName = (participant) => {
     if (!participant.parejaId) return null;
 
@@ -130,6 +204,9 @@ function Home() {
 
     return partner ? partner.nombre : null;
   };
+
+  const coupleCount =
+    participants.filter((participant) => participant.parejaId).length / 2;
 
   return (
     <main className="home-container">
@@ -254,6 +331,61 @@ function Home() {
             </section>
           )}
         </div>
+      </section>
+
+      <section className="draw-section">
+        <div className="draw-header">
+          <Gift size={26} />
+
+          <div>
+            <h2>Sorteo de Amigo Invisible</h2>
+            <p>
+              Prepará las asignaciones para todos los participantes.
+            </p>
+          </div>
+        </div>
+
+        <div className="draw-summary">
+          <div>
+            <Users size={20} />
+            <span>{participants.length} participantes</span>
+          </div>
+
+          <div>
+            <Gift size={20} />
+            <span>{coupleCount} parejas registradas</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn-draw"
+          onClick={handleGenerateDraw}
+          disabled={participants.length < 2}
+        >
+          <Shuffle size={20} />
+          {drawResult ? "Volver a sortear" : "Realizar sorteo"}
+        </button>
+
+        {participants.length < 2 && (
+          <p className="form-hint">
+            Necesitás al menos dos participantes para realizar el sorteo.
+          </p>
+        )}
+
+        {drawResult && (
+          <div className="draw-success" role="status">
+            <CheckCircle size={22} />
+
+            <div>
+              <h3>¡Sorteo realizado correctamente!</h3>
+              <p>
+                Se guardaron {drawResult.length} asignaciones válidas.
+                Los resultados todavía no son públicos.
+              </p>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

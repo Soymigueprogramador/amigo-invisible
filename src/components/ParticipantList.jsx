@@ -1,6 +1,10 @@
-import { Users, UserRound, Mail, Phone } from "lucide-react";
+import { Users, UserRound, Phone } from "lucide-react";
 
-function ParticipantList({ participants, onEditParticipant, onDeleteParticipant }) {
+function ParticipantList({
+  participants,
+  onEditParticipant,
+  onDeleteParticipant,
+}) {
   return (
     <section className="participant-list">
       <div className="list-header">
@@ -18,9 +22,7 @@ function ParticipantList({ participants, onEditParticipant, onDeleteParticipant 
       {participants.length === 0 ? (
         <div className="empty-state">
           <UserRound size={40} />
-
           <h3>Todavía no hay participantes</h3>
-
           <p>Agregá personas para comenzar a organizar el sorteo.</p>
         </div>
       ) : (
@@ -29,11 +31,6 @@ function ParticipantList({ participants, onEditParticipant, onDeleteParticipant 
             <article key={participant.id} className="participant-card">
               <div className="participant-info">
                 <h3>{participant.nombre}</h3>
-
-                <p>
-                  <Mail size={15} />
-                  {participant.email}
-                </p>
 
                 <p>
                   <Phone size={15} />

@@ -25,18 +25,6 @@ function Home() {
   }, []);
 
   const handleAddParticipant = (participant) => {
-    const normalizedEmail = participant.email.trim().toLowerCase();
-
-    const emailExists = participants.some(
-      (item) => item.email.trim().toLowerCase() === normalizedEmail
-    );
-
-    if (emailExists) {
-      setMessage("Este correo electrónico ya está registrado.");
-      setMessageType("error");
-      return false;
-    }
-
     const success = addParticipant(participant);
 
     if (!success) {
@@ -55,16 +43,9 @@ function Home() {
   const handleUpdateParticipant = (participant) => {
     const nameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]+$/;
     const phoneRegex = /^[0-9]+$/;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!nameRegex.test(participant.nombre.trim())) {
       setMessage("El nombre solamente puede contener letras.");
-      setMessageType("error");
-      return;
-    }
-
-    if (!emailRegex.test(participant.email.trim())) {
-      setMessage("Ingresá un correo electrónico válido.");
       setMessageType("error");
       return;
     }
@@ -75,22 +56,8 @@ function Home() {
       return;
     }
 
-    const emailExists = participants.some(
-      (item) =>
-        item.id !== participant.id &&
-        item.email.trim().toLowerCase() ===
-          participant.email.trim().toLowerCase()
-    );
-
-    if (emailExists) {
-      setMessage("Este correo electrónico ya está registrado.");
-      setMessageType("error");
-      return;
-    }
-
     const success = updateParticipant(participant.id, {
       nombre: participant.nombre.trim(),
-      email: participant.email.trim(),
       telefono: participant.telefono.trim(),
     });
 
@@ -216,23 +183,6 @@ function Home() {
                         /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]/g,
                         ""
                       ),
-                    })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="editEmail">Correo electrónico</label>
-
-                <input
-                  id="editEmail"
-                  type="email"
-                  value={editingParticipant.email}
-                  onChange={(event) =>
-                    setEditingParticipant({
-                      ...editingParticipant,
-                      email: event.target.value,
                     })
                   }
                   required

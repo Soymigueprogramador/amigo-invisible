@@ -1,4 +1,4 @@
-import { Mail, Phone, Pencil, Trash2, Heart } from "lucide-react";
+import { Phone, Pencil, Trash2, Heart } from "lucide-react";
 
 function ParticipantCard({
   participant,
@@ -19,11 +19,6 @@ function ParticipantCard({
             </span>
           )}
         </div>
-
-        <p>
-          <Mail size={15} />
-          {participant.email}
-        </p>
 
         <p>
           <Phone size={15} />

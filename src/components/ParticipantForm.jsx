@@ -4,7 +4,6 @@ import { UserPlus } from "lucide-react";
 function ParticipantForm({ onAddParticipant }) {
   const [formData, setFormData] = useState({
     nombre: "",
-    email: "",
     telefono: "",
   });
 
@@ -33,18 +32,14 @@ function ParticipantForm({ onAddParticipant }) {
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    const { nombre, email, telefono } = formData;
+    const { nombre, telefono } = formData;
 
-    if (!nombre.trim() || !email.trim() || !telefono.trim()) {
-      return;
-    }
+    if (!nombre.trim() || !telefono.trim()) return;
 
     const nameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]+$/;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9]+$/;
 
     if (!nameRegex.test(nombre.trim())) return;
-    if (!emailRegex.test(email.trim())) return;
     if (!phoneRegex.test(telefono.trim())) return;
 
     const success = onAddParticipant(formData);
@@ -53,7 +48,6 @@ function ParticipantForm({ onAddParticipant }) {
 
     setFormData({
       nombre: "",
-      email: "",
       telefono: "",
     });
   };
@@ -74,20 +68,6 @@ function ParticipantForm({ onAddParticipant }) {
           name="nombre"
           placeholder="Ej: Miguel Salazar"
           value={formData.nombre}
-          onChange={handleChange}
-          required
-        />
-      </div>
-
-      <div className="form-group">
-        <label htmlFor="email">Correo electrónico</label>
-
-        <input
-          type="email"
-          id="email"
-          name="email"
-          placeholder="Ej: miguel@email.com"
-          value={formData.email}
           onChange={handleChange}
           required
         />

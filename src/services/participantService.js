@@ -46,6 +46,17 @@ export const saveParticipants = (participants) => {
   }
 };
 
+// Comprueba si el nombre ya pertenece a otro participante.
+export const nameAlreadyExists = (nombre, excludeId = null) => {
+  const normalizedName = nombre.trim().toLocaleLowerCase("es");
+
+  return getParticipants().some(
+    (participant) =>
+      participant.id !== excludeId &&
+      participant.nombre.trim().toLocaleLowerCase("es") === normalizedName
+  );
+};
+
 export const addParticipant = (participant) => {
   const participants = getParticipants();
 

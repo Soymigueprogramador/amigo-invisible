@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Gift,
-  Users,
-  Shuffle,
-  CheckCircle,
-} from "lucide-react";
+import { Gift, Users, Shuffle, CheckCircle } from "lucide-react";
 
 import ParticipantForm from "../components/ParticipantForm";
 import ParticipantList from "../components/ParticipantList";
@@ -17,6 +12,7 @@ import {
   updateParticipant,
   deleteParticipant,
   setCouple,
+  nameAlreadyExists,
 } from "../services/participantService";
 
 import {
@@ -55,6 +51,12 @@ function Home() {
   };
 
   const handleAddParticipant = (participant) => {
+    if (nameAlreadyExists(participant.nombre)) {
+      setMessage("Ya existe un participante con ese nombre.");
+      setMessageType("error");
+      return false;
+    }
+
     const success = addParticipant(participant);
 
     if (!success) {
@@ -88,6 +90,12 @@ function Home() {
       return;
     }
 
+    if (nameAlreadyExists(participant.nombre, participant.id)) {
+      setMessage("Ya existe otro participante con ese nombre.");
+      setMessageType("error");
+      return;
+    }
+
     const success = updateParticipant(participant.id, {
       nombre: participant.nombre.trim(),
       telefono: participant.telefono.trim(),
@@ -108,7 +116,7 @@ function Home() {
 
   const handleDeleteParticipant = (id) => {
     const confirmed = window.confirm(
-      "¿Estás seguro de que querés eliminar este participante?"
+      "¿Estás seguro de que querés eliminar este participante?",
     );
 
     if (!confirmed) return;
@@ -182,7 +190,7 @@ function Home() {
 
     if (!saved) {
       setMessage(
-        "El sorteo se generó, pero no se pudo guardar. Revisá el almacenamiento del navegador."
+        "El sorteo se generó, pero no se pudo guardar. Revisá el almacenamiento del navegador.",
       );
       setMessageType("error");
       return;
@@ -199,7 +207,7 @@ function Home() {
     if (!participant.parejaId) return null;
 
     const partner = participants.find(
-      (item) => item.id === participant.parejaId
+      (item) => item.id === participant.parejaId,
     );
 
     return partner ? partner.nombre : null;
@@ -258,7 +266,7 @@ function Home() {
                       ...editingParticipant,
                       nombre: event.target.value.replace(
                         /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]/g,
-                        ""
+                        "",
                       ),
                     })
                   }
@@ -339,9 +347,7 @@ function Home() {
 
           <div>
             <h2>Sorteo de Amigo Invisible</h2>
-            <p>
-              Prepará las asignaciones para todos los participantes.
-            </p>
+            <p>Prepará las asignaciones para todos los participantes.</p>
           </div>
         </div>
 
@@ -380,8 +386,8 @@ function Home() {
             <div>
               <h3>¡Sorteo realizado correctamente!</h3>
               <p>
-                Se guardaron {drawResult.length} asignaciones válidas.
-                Los resultados todavía no son públicos.
+                Se guardaron {drawResult.length} asignaciones válidas. Los
+                resultados todavía no son públicos.
               </p>
             </div>
           </div>

@@ -1,17 +1,24 @@
 import { useState } from "react";
 import { Heart, Link2 } from "lucide-react";
 
-function CoupleSelector({ participants, onSetCouple }) {
+function CoupleSelector({
+  participants,
+  onSetCouple,
+  disabled = false,
+}) {
   const [firstParticipant, setFirstParticipant] = useState("");
   const [secondParticipant, setSecondParticipant] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const availableParticipants = participants.filter(
     (participant) => !participant.parejaId
   );
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (submitting || disabled) return;
 
     if (!firstParticipant || !secondParticipant) {
       setError("Seleccioná dos participantes.");
@@ -23,11 +30,24 @@ function CoupleSelector({ participants, onSetCouple }) {
       return;
     }
 
-    onSetCouple(firstParticipant, secondParticipant);
+    try {
+      setSubmitting(true);
+      setError("");
 
-    setFirstParticipant("");
-    setSecondParticipant("");
-    setError("");
+      const success = await onSetCouple(
+        firstParticipant,
+        secondParticipant
+      );
+
+      if (!success) return;
+
+      setFirstParticipant("");
+      setSecondParticipant("");
+    } catch {
+      setError("No se pudo registrar la pareja.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -54,6 +74,7 @@ function CoupleSelector({ participants, onSetCouple }) {
               setFirstParticipant(event.target.value);
               setError("");
             }}
+            disabled={disabled || submitting}
           >
             <option value="">Seleccionar participante</option>
 
@@ -77,6 +98,7 @@ function CoupleSelector({ participants, onSetCouple }) {
               setSecondParticipant(event.target.value);
               setError("");
             }}
+            disabled={disabled || submitting}
           >
             <option value="">Seleccionar participante</option>
 
@@ -101,10 +123,14 @@ function CoupleSelector({ participants, onSetCouple }) {
         <button
           type="submit"
           className="btn-set-couple"
-          disabled={availableParticipants.length < 2}
+          disabled={
+            disabled ||
+            submitting ||
+            availableParticipants.length < 2
+          }
         >
           <Link2 size={18} />
-          Vincular pareja
+          {submitting ? "Vinculando..." : "Vincular pareja"}
         </button>
 
         {availableParticipants.length < 2 && (

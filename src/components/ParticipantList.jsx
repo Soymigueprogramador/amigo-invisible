@@ -4,6 +4,7 @@ function ParticipantList({
   participants,
   onEditParticipant,
   onDeleteParticipant,
+  disabled = false,
 }) {
   return (
     <section className="participant-list">
@@ -44,6 +45,7 @@ function ParticipantList({
                   onClick={() => onEditParticipant(participant)}
                   className="btn-edit"
                   aria-label={`Editar a ${participant.nombre}`}
+                  disabled={disabled}
                 >
                   Editar
                 </button>
@@ -53,6 +55,7 @@ function ParticipantList({
                   onClick={() => onDeleteParticipant(participant.id)}
                   className="btn-delete"
                   aria-label={`Eliminar a ${participant.nombre}`}
+                  disabled={disabled}
                 >
                   Eliminar
                 </button>

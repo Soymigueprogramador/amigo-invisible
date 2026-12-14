@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 
-function ParticipantForm({ onAddParticipant }) {
+function ParticipantForm({ onAddParticipant, disabled = false }) {
   const [formData, setFormData] = useState({
     nombre: "",
     telefono: "",
   });
+
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -29,8 +31,10 @@ function ParticipantForm({ onAddParticipant }) {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (submitting || disabled) return;
 
     const { nombre, telefono } = formData;
 
@@ -42,14 +46,23 @@ function ParticipantForm({ onAddParticipant }) {
     if (!nameRegex.test(nombre.trim())) return;
     if (!phoneRegex.test(telefono.trim())) return;
 
-    const success = onAddParticipant(formData);
+    try {
+      setSubmitting(true);
 
-    if (!success) return;
+      const success = await onAddParticipant({
+        nombre: nombre.trim(),
+        telefono: telefono.trim(),
+      });
 
-    setFormData({
-      nombre: "",
-      telefono: "",
-    });
+      if (!success) return;
+
+      setFormData({
+        nombre: "",
+        telefono: "",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -69,6 +82,7 @@ function ParticipantForm({ onAddParticipant }) {
           placeholder="Ej: Miguel Salazar"
           value={formData.nombre}
           onChange={handleChange}
+          disabled={disabled || submitting}
           required
         />
       </div>
@@ -84,13 +98,18 @@ function ParticipantForm({ onAddParticipant }) {
           value={formData.telefono}
           onChange={handleChange}
           inputMode="numeric"
+          disabled={disabled || submitting}
           required
         />
       </div>
 
-      <button type="submit" className="btn-add-participant">
+      <button
+        type="submit"
+        className="btn-add-participant"
+        disabled={disabled || submitting}
+      >
         <UserPlus size={18} />
-        Agregar participante
+        {submitting ? "Guardando..." : "Agregar participante"}
       </button>
     </form>
   );

@@ -1,125 +1,133 @@
-const STORAGE_KEY = "amigo-invisible-participants";
+import { apiRequest } from "./apiService";
 
-export const getParticipants = () => {
-  try {
-    const storedParticipants = localStorage.getItem(STORAGE_KEY);
+const normalizeParticipant = (participant) => ({
+  id: participant.id,
+  nombre: participant.nombre,
+  telefono: participant.telefono,
+  parejaId: participant.pareja_id ?? null,
+});
 
-    if (!storedParticipants) return [];
-
-    const participants = JSON.parse(storedParticipants);
-
-    if (!Array.isArray(participants)) return [];
-
-    const cleanedParticipants = participants.map(
-      ({ email, ...participant }) => participant
-    );
-
-    const hasEmail = participants.some((participant) =>
-      Object.prototype.hasOwnProperty.call(participant, "email")
-    );
-
-    if (hasEmail) {
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify(cleanedParticipants)
-        );
-      } catch (error) {
-        console.error("Error al limpiar los correos guardados:", error);
-      }
-    }
-
-    return cleanedParticipants;
-  } catch (error) {
-    console.error("Error al recuperar participantes:", error);
-    return [];
+export const getParticipants = async (sorteoId, token) => {
+  if (!sorteoId || !token) {
+    throw new Error("Faltan los datos del sorteo o la sesión.");
   }
+
+  const result = await apiRequest(
+    "get_participants",
+    { sorteo_id: sorteoId },
+    token
+  );
+
+  return (result.participants || []).map(normalizeParticipant);
 };
 
-export const saveParticipants = (participants) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(participants));
-    return true;
-  } catch (error) {
-    console.error("Error al guardar participantes:", error);
-    return false;
-  }
-};
-
-// Comprueba si el nombre ya pertenece a otro participante.
-export const nameAlreadyExists = (nombre, excludeId = null) => {
+export const nameAlreadyExists = async (
+  nombre,
+  sorteoId,
+  token,
+  excludeId = null
+) => {
   const normalizedName = nombre.trim().toLocaleLowerCase("es");
 
-  return getParticipants().some(
+  const participants = await getParticipants(sorteoId, token);
+
+  return participants.some(
     (participant) =>
       participant.id !== excludeId &&
       participant.nombre.trim().toLocaleLowerCase("es") === normalizedName
   );
 };
 
-export const addParticipant = (participant) => {
-  const participants = getParticipants();
+export const addParticipant = async (
+  participant,
+  sorteoId,
+  token
+) => {
+  if (!sorteoId || !token) {
+    throw new Error("Faltan los datos del sorteo o la sesión.");
+  }
 
-  const newParticipant = {
-    id: crypto.randomUUID(),
-    nombre: participant.nombre.trim(),
-    telefono: participant.telefono.trim(),
-    parejaId: null,
-  };
-
-  const updatedParticipants = [...participants, newParticipant];
-
-  return saveParticipants(updatedParticipants);
-};
-
-export const updateParticipant = (id, updatedData) => {
-  const participants = getParticipants();
-
-  const updatedParticipants = participants.map((participant) =>
-    participant.id === id
-      ? { ...participant, ...updatedData }
-      : participant
+  const result = await apiRequest(
+    "create_participant",
+    {
+      sorteo_id: sorteoId,
+      nombre: participant.nombre.trim(),
+      telefono: participant.telefono.trim(),
+    },
+    token
   );
 
-  return saveParticipants(updatedParticipants);
+  return result.success;
 };
 
-export const deleteParticipant = (id) => {
-  const participants = getParticipants();
+export const updateParticipant = async (
+  id,
+  updatedData,
+  sorteoId,
+  token
+) => {
+  if (!id || !sorteoId || !token) {
+    throw new Error("Faltan los datos para actualizar el participante.");
+  }
 
-  const updatedParticipants = participants
-    .filter((participant) => participant.id !== id)
-    .map((participant) =>
-      participant.parejaId === id
-        ? { ...participant, parejaId: null }
-        : participant
-    );
+  const result = await apiRequest(
+    "update_participant",
+    {
+      sorteo_id: sorteoId,
+      participant_id: id,
+      nombre: updatedData.nombre.trim(),
+      telefono: updatedData.telefono.trim(),
+    },
+    token
+  );
 
-  return saveParticipants(updatedParticipants);
+  return result.success;
 };
 
-export const setCouple = (firstId, secondId) => {
-  const participants = getParticipants();
+export const deleteParticipant = async (
+  id,
+  sorteoId,
+  token
+) => {
+  if (!id || !sorteoId || !token) {
+    throw new Error("Faltan los datos para eliminar el participante.");
+  }
 
-  if (firstId === secondId) return false;
+  const result = await apiRequest(
+    "delete_participant",
+    {
+      sorteo_id: sorteoId,
+      participant_id: id,
+    },
+    token
+  );
 
-  const firstParticipant = participants.find((p) => p.id === firstId);
-  const secondParticipant = participants.find((p) => p.id === secondId);
+  return result.success;
+};
 
-  if (!firstParticipant || !secondParticipant) return false;
-  if (firstParticipant.parejaId || secondParticipant.parejaId) return false;
+export const setCouple = async (
+  firstId,
+  secondId,
+  sorteoId,
+  token
+) => {
+  if (!firstId || !secondId || !sorteoId || !token) {
+    throw new Error("Faltan los datos para registrar la pareja.");
+  }
 
-  const updatedParticipants = participants.map((participant) => {
-    if (participant.id === firstId) {
-      return { ...participant, parejaId: secondId };
-    }
+  if (firstId === secondId) {
+    throw new Error("Un participante no puede ser su propia pareja.");
+  }
 
-    if (participant.id === secondId) {
-      return { ...participant, parejaId: firstId };
-    }
+  const result = await apiRequest(
+    "set_couple",
+    {
+      sorteo_id: sorteoId,
+      first_id: firstId,
+      second_id: secondId,
+    },
+    token
+  );
 
-    return participant;
-  });
-
-  return saveParticipants(updatedParticipants);
+  return result.success;
 };

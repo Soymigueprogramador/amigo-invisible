@@ -1,8 +1,5 @@
-import { getParticipants } from "./participantService";
+import { apiRequest } from "./apiService";
 
-const DRAW_STORAGE_KEY = "amigo-invisible-draw";
-
-// Genera un número aleatorio seguro entre 0 y max - 1.
 const randomIndex = (max) => {
   if (!Number.isInteger(max) || max <= 0) {
     throw new Error("Límite aleatorio inválido.");
@@ -22,7 +19,6 @@ const randomIndex = (max) => {
   return value % max;
 };
 
-// Mezcla un array utilizando Fisher-Yates.
 const shuffle = (array) => {
   const shuffled = [...array];
 
@@ -35,7 +31,6 @@ const shuffle = (array) => {
   return shuffled;
 };
 
-// Valida los participantes antes del sorteo.
 const validateParticipants = (participants) => {
   if (!Array.isArray(participants)) {
     return "La lista de participantes no es válida.";
@@ -78,7 +73,6 @@ const validateParticipants = (participants) => {
   return null;
 };
 
-// Comprueba si dos participantes pueden formar una asignación.
 const canAssign = (giver, recipient) => {
   if (giver.id === recipient.id) return false;
 
@@ -87,7 +81,6 @@ const canAssign = (giver, recipient) => {
   return true;
 };
 
-// Busca una combinación válida utilizando Backtracking.
 const findAssignments = (participants) => {
   const assignments = new Map();
 
@@ -152,8 +145,9 @@ const findAssignments = (participants) => {
   }));
 };
 
-// Comprueba que el resultado respete todas las restricciones.
 const validateDraw = (participants, assignments) => {
+  if (!Array.isArray(participants)) return false;
+
   if (!Array.isArray(assignments)) return false;
 
   if (assignments.length !== participants.length) return false;
@@ -192,20 +186,7 @@ const validateDraw = (participants, assignments) => {
   );
 };
 
-// Genera una referencia a la lista actual de participantes.
-const createParticipantsSignature = (participants) => {
-  return JSON.stringify(
-    participants.map((participant) => ({
-      id: participant.id,
-      nombre: participant.nombre,
-      telefono: participant.telefono,
-      parejaId: participant.parejaId ?? null,
-    }))
-  );
-};
-
-// Función principal del sorteo.
-export const generateDraw = (participants = getParticipants()) => {
+export const generateDraw = (participants) => {
   try {
     const validationError = validateParticipants(participants);
 
@@ -252,67 +233,67 @@ export const generateDraw = (participants = getParticipants()) => {
   }
 };
 
-// Guarda el resultado del sorteo en localStorage.
-export const saveDraw = (participants, assignments) => {
-  try {
-    if (!validateDraw(participants, assignments)) {
-      return false;
-    }
-
-    const savedDraw = {
-      participantsSignature: createParticipantsSignature(participants),
-      assignments,
-      createdAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(
-      DRAW_STORAGE_KEY,
-      JSON.stringify(savedDraw)
-    );
-
-    return true;
-  } catch (error) {
-    console.error("Error al guardar el sorteo:", error);
-    return false;
+export const saveDraw = async (
+  participants,
+  assignments,
+  sorteoId,
+  token
+) => {
+  if (!sorteoId || !token) {
+    throw new Error("Faltan los datos del sorteo o la sesión.");
   }
+
+  if (!validateDraw(participants, assignments)) {
+    throw new Error("El resultado del sorteo no es válido.");
+  }
+
+  const mappedAssignments = assignments.map((assignment) => ({
+    participante_id: assignment.giverId,
+    destinatario_id: assignment.recipientId,
+  }));
+
+  const result = await apiRequest(
+    "save_draw",
+    {
+      sorteo_id: sorteoId,
+      assignments: mappedAssignments,
+    },
+    token
+  );
+
+  return result.success;
 };
 
-// Recupera el sorteo si corresponde a los participantes actuales.
-export const getSavedDraw = (participants) => {
-  try {
-    const storedDraw = localStorage.getItem(DRAW_STORAGE_KEY);
+export const getSavedDraw = async (participants, sorteoId, token) => {
+  if (!sorteoId || !token) {
+    throw new Error("Faltan los datos del sorteo o la sesión.");
+  }
 
-    if (!storedDraw) return null;
+  const result = await apiRequest(
+    "get_draw",
+    {
+      sorteo_id: sorteoId,
+    },
+    token
+  );
 
-    const savedDraw = JSON.parse(storedDraw);
-
-    const currentSignature =
-      createParticipantsSignature(participants);
-
-    const isValid =
-      savedDraw.participantsSignature === currentSignature &&
-      validateDraw(participants, savedDraw.assignments) &&
-      typeof savedDraw.createdAt === "string";
-
-    if (!isValid) {
-      localStorage.removeItem(DRAW_STORAGE_KEY);
-      return null;
-    }
-
-    return savedDraw;
-  } catch (error) {
-    console.error("Error al recuperar el sorteo:", error);
+  if (!result.assignments || result.assignments.length === 0) {
     return null;
   }
-};
 
-// Elimina el resultado guardado.
-export const clearSavedDraw = () => {
-  try {
-    localStorage.removeItem(DRAW_STORAGE_KEY);
-    return true;
-  } catch (error) {
-    console.error("Error al eliminar el sorteo guardado:", error);
-    return false;
+  const assignments = result.assignments.map((assignment) => ({
+    giverId: assignment.participante_id,
+    recipientId: assignment.destinatario_id,
+  }));
+
+  if (!validateDraw(participants, assignments)) {
+    throw new Error(
+      "El resultado guardado no coincide con los participantes actuales."
+    );
   }
+
+  return {
+    assignments,
+    createdAt: result.assignments[0].creado_en || null,
+  };
 };

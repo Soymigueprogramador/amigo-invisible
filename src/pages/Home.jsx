@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Gift, Users, Shuffle, CheckCircle } from "lucide-react";
+import { Gift, Users, Shuffle, CheckCircle, ArrowLeft } from "lucide-react";
 
 import ParticipantForm from "../components/ParticipantForm";
 import ParticipantList from "../components/ParticipantList";
@@ -19,138 +19,223 @@ import {
   generateDraw,
   saveDraw,
   getSavedDraw,
-  clearSavedDraw,
 } from "../services/drawService";
 
-function Home() {
+function Home({ raffle, token, onBack, onRaffleUpdated }) {
   const [participants, setParticipants] = useState([]);
   const [editingParticipant, setEditingParticipant] = useState(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [drawResult, setDrawResult] = useState(null);
 
+  const [loading, setLoading] = useState(true);
+  const [operationLoading, setOperationLoading] = useState(false);
+  const [drawLoading, setDrawLoading] = useState(false);
+
+  const drawCompleted = raffle?.estado === "realizado";
+  const raffleClosed = raffle?.estado === "cerrado";
+  const participantsLocked = drawCompleted || raffleClosed;
+
   useEffect(() => {
-    const currentParticipants = getParticipants();
+    let active = true;
 
-    setParticipants(currentParticipants);
+    const loadRaffleData = async () => {
+      try {
+        setLoading(true);
+        setMessage("");
+        setDrawResult(null);
+        setParticipants([]);
 
-    const savedDraw = getSavedDraw(currentParticipants);
+        const currentParticipants = await getParticipants(raffle.id, token);
 
-    if (savedDraw) {
-      setDrawResult(savedDraw.assignments);
+        if (!active) return;
+
+        setParticipants(currentParticipants);
+
+        const savedDraw = await getSavedDraw(
+          currentParticipants,
+          raffle.id,
+          token
+        );
+
+        if (!active) return;
+
+        if (savedDraw) {
+          setDrawResult(savedDraw.assignments);
+        }
+      } catch (error) {
+        if (!active) return;
+
+        setMessage(
+          error.message || "No se pudieron cargar los datos del sorteo."
+        );
+        setMessageType("error");
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    if (raffle?.id && token) {
+      loadRaffleData();
     }
-  }, []);
 
-  const refreshParticipants = () => {
-    setParticipants(getParticipants());
+    return () => {
+      active = false;
+    };
+  }, [raffle?.id, token]);
+
+  const showMessage = (text, type = "error") => {
+    setMessage(text);
+    setMessageType(type);
   };
 
-  const invalidateDraw = () => {
-    setDrawResult(null);
-    clearSavedDraw();
+  const refreshParticipants = async () => {
+    const updatedParticipants = await getParticipants(raffle.id, token);
+
+    setParticipants(updatedParticipants);
+
+    return updatedParticipants;
   };
 
-  const handleAddParticipant = (participant) => {
-    if (nameAlreadyExists(participant.nombre)) {
-      setMessage("Ya existe un participante con ese nombre.");
-      setMessageType("error");
+  const handleAddParticipant = async (participant) => {
+    if (participantsLocked || operationLoading) return false;
+
+    try {
+      setOperationLoading(true);
+
+      const exists = await nameAlreadyExists(
+        participant.nombre,
+        raffle.id,
+        token
+      );
+
+      if (exists) {
+        showMessage("Ya existe un participante con ese nombre.");
+        return false;
+      }
+
+      await addParticipant(participant, raffle.id, token);
+
+      await refreshParticipants();
+
+      showMessage("Participante agregado correctamente.", "success");
+
+      return true;
+    } catch (error) {
+      showMessage(error.message || "No se pudo guardar el participante.");
       return false;
+    } finally {
+      setOperationLoading(false);
     }
-
-    const success = addParticipant(participant);
-
-    if (!success) {
-      setMessage("No se pudo guardar el participante.");
-      setMessageType("error");
-      return false;
-    }
-
-    refreshParticipants();
-    invalidateDraw();
-
-    setMessage("Participante agregado correctamente.");
-    setMessageType("success");
-
-    return true;
   };
 
-  const handleUpdateParticipant = (participant) => {
+  const handleUpdateParticipant = async (participant) => {
+    if (participantsLocked || operationLoading) return;
+
     const nameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]+$/;
     const phoneRegex = /^[0-9]+$/;
 
     if (!nameRegex.test(participant.nombre.trim())) {
-      setMessage("El nombre solamente puede contener letras.");
-      setMessageType("error");
+      showMessage("El nombre solamente puede contener letras.");
       return;
     }
 
     if (!phoneRegex.test(participant.telefono.trim())) {
-      setMessage("El teléfono solamente puede contener números.");
-      setMessageType("error");
+      showMessage("El teléfono solamente puede contener números.");
       return;
     }
 
-    if (nameAlreadyExists(participant.nombre, participant.id)) {
-      setMessage("Ya existe otro participante con ese nombre.");
-      setMessageType("error");
-      return;
-    }
+    try {
+      setOperationLoading(true);
 
-    const success = updateParticipant(participant.id, {
-      nombre: participant.nombre.trim(),
-      telefono: participant.telefono.trim(),
-    });
+      const exists = await nameAlreadyExists(
+        participant.nombre,
+        raffle.id,
+        token,
+        participant.id
+      );
 
-    if (success) {
-      refreshParticipants();
-      invalidateDraw();
+      if (exists) {
+        showMessage("Ya existe otro participante con ese nombre.");
+        return;
+      }
+
+      await updateParticipant(
+        participant.id,
+        {
+          nombre: participant.nombre.trim(),
+          telefono: participant.telefono.trim(),
+        },
+        raffle.id,
+        token
+      );
+
+      await refreshParticipants();
 
       setEditingParticipant(null);
-      setMessage("Participante actualizado correctamente.");
-      setMessageType("success");
-    } else {
-      setMessage("No se pudieron guardar los cambios.");
-      setMessageType("error");
+
+      showMessage("Participante actualizado correctamente.", "success");
+    } catch (error) {
+      showMessage(error.message || "No se pudieron guardar los cambios.");
+    } finally {
+      setOperationLoading(false);
     }
   };
 
-  const handleDeleteParticipant = (id) => {
+  const handleDeleteParticipant = async (id) => {
+    if (participantsLocked || operationLoading) return;
+
     const confirmed = window.confirm(
-      "¿Estás seguro de que querés eliminar este participante?",
+      "¿Estás seguro de que querés eliminar este participante?"
     );
 
     if (!confirmed) return;
 
-    const success = deleteParticipant(id);
+    try {
+      setOperationLoading(true);
 
-    if (success) {
-      refreshParticipants();
-      invalidateDraw();
+      await deleteParticipant(id, raffle.id, token);
 
-      setMessage("Participante eliminado correctamente.");
-      setMessageType("success");
-    } else {
-      setMessage("No se pudo eliminar el participante.");
-      setMessageType("error");
+      await refreshParticipants();
+
+      if (editingParticipant?.id === id) {
+        setEditingParticipant(null);
+      }
+
+      showMessage("Participante eliminado correctamente.", "success");
+    } catch (error) {
+      showMessage(error.message || "No se pudo eliminar el participante.");
+    } finally {
+      setOperationLoading(false);
     }
   };
 
-  const handleSetCouple = (firstId, secondId) => {
-    const success = setCouple(firstId, secondId);
+  const handleSetCouple = async (firstId, secondId) => {
+    if (participantsLocked || operationLoading) return false;
 
-    if (success) {
-      refreshParticipants();
-      invalidateDraw();
+    try {
+      setOperationLoading(true);
 
-      setMessage("Pareja registrada correctamente.");
-      setMessageType("success");
-    } else {
-      setMessage("No se pudo registrar la pareja.");
-      setMessageType("error");
+      await setCouple(firstId, secondId, raffle.id, token);
+
+      await refreshParticipants();
+
+      showMessage("Pareja registrada correctamente.", "success");
+
+      return true;
+    } catch (error) {
+      showMessage(error.message || "No se pudo registrar la pareja.");
+      return false;
+    } finally {
+      setOperationLoading(false);
     }
   };
 
   const handleEditParticipant = (participant) => {
+    if (participantsLocked || operationLoading) return;
+
     setEditingParticipant({ ...participant });
     setMessage("");
   };
@@ -159,55 +244,78 @@ function Home() {
     setEditingParticipant(null);
   };
 
-  const handleSubmitEdit = (event) => {
+  const handleSubmitEdit = async (event) => {
     event.preventDefault();
 
     if (!editingParticipant) return;
 
-    handleUpdateParticipant(editingParticipant);
+    await handleUpdateParticipant(editingParticipant);
   };
 
-  const handleGenerateDraw = () => {
-    const isRedraw = Boolean(drawResult);
+  const handleGenerateDraw = async () => {
+    if (
+      drawCompleted ||
+      raffleClosed ||
+      drawResult ||
+      drawLoading ||
+      loading ||
+      operationLoading
+    ) {
+      return;
+    }
 
-    const confirmationMessage = isRedraw
-      ? "Ya existe un sorteo. ¿Estás seguro de que querés generar uno nuevo? El resultado anterior será reemplazado."
-      : "¿Estás seguro de que querés realizar el sorteo? Se generarán las asignaciones de todos los participantes.";
-
-    const confirmed = window.confirm(confirmationMessage);
+    const confirmed = window.confirm(
+      "¿Estás seguro de que querés realizar el sorteo? Se generarán las asignaciones definitivas de todos los participantes."
+    );
 
     if (!confirmed) return;
 
-    const result = generateDraw(participants);
+    try {
+      setDrawLoading(true);
+      setMessage("");
 
-    if (!result.success) {
-      setMessage(result.error);
-      setMessageType("error");
-      return;
-    }
+      const result = generateDraw(participants);
 
-    const saved = saveDraw(participants, result.assignments);
+      if (!result.success) {
+        showMessage(result.error);
+        return;
+      }
 
-    if (!saved) {
-      setMessage(
-        "El sorteo se generó, pero no se pudo guardar. Revisá el almacenamiento del navegador.",
+      const saved = await saveDraw(
+        participants,
+        result.assignments,
+        raffle.id,
+        token
       );
-      setMessageType("error");
-      return;
+
+      if (!saved) {
+        throw new Error("No se pudo confirmar el guardado del sorteo.");
+      }
+
+      const updatedRaffle = {
+        ...raffle,
+        estado: "realizado",
+      };
+
+      onRaffleUpdated(updatedRaffle);
+
+      setDrawResult(result.assignments);
+
+      showMessage("¡Sorteo guardado correctamente!", "success");
+    } catch (error) {
+      showMessage(
+        error.message || "No se pudo guardar el resultado del sorteo."
+      );
+    } finally {
+      setDrawLoading(false);
     }
-
-    setDrawResult(result.assignments);
-
-    // Evita mostrar una notificación duplicada.
-    setMessage("");
-    setMessageType("");
   };
 
   const getPartnerName = (participant) => {
     if (!participant.parejaId) return null;
 
     const partner = participants.find(
-      (item) => item.id === participant.parejaId,
+      (item) => item.id === participant.parejaId
     );
 
     return partner ? partner.nombre : null;
@@ -215,6 +323,14 @@ function Home() {
 
   const coupleCount =
     participants.filter((participant) => participant.parejaId).length / 2;
+
+  if (loading) {
+    return (
+      <main className="home-container">
+        <p>Cargando participantes y resultados...</p>
+      </main>
+    );
+  }
 
   return (
     <main className="home-container">
@@ -224,15 +340,39 @@ function Home() {
 
           <div>
             <h1>Amigo Invisible</h1>
-            <p>Organizá tu sorteo de Navidad</p>
+            <p>{raffle.nombre}</p>
           </div>
         </div>
 
         <div className="header-counter">
           <Users size={20} />
-          <span>{participants.length} participantes</span>
+          <span>
+            {participants.length}{" "}
+            {participants.length === 1 ? "participante" : "participantes"}
+          </span>
         </div>
       </header>
+
+      <section className="raffle-navigation">
+        <button
+          type="button"
+          className="btn-cancel"
+          onClick={onBack}
+          disabled={operationLoading || drawLoading}
+        >
+          <ArrowLeft size={18} />
+          Volver a Mis sorteos
+        </button>
+
+        <div>
+          <strong>Estado:</strong>{" "}
+          {raffle.estado === "realizado"
+            ? "Realizado"
+            : raffle.estado === "cerrado"
+              ? "Cerrado"
+              : "Borrador"}
+        </div>
+      </section>
 
       {message && (
         <div className={`status-message ${messageType}`} role="status">
@@ -245,6 +385,13 @@ function Home() {
           >
             ×
           </button>
+        </div>
+      )}
+
+      {participantsLocked && (
+        <div className="status-message error" role="status">
+          Este sorteo ya fue realizado o cerrado. No se pueden modificar sus
+          participantes ni sus parejas.
         </div>
       )}
 
@@ -266,10 +413,11 @@ function Home() {
                       ...editingParticipant,
                       nombre: event.target.value.replace(
                         /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]/g,
-                        "",
+                        ""
                       ),
                     })
                   }
+                  disabled={operationLoading}
                   required
                 />
               </div>
@@ -288,29 +436,39 @@ function Home() {
                     })
                   }
                   inputMode="numeric"
+                  disabled={operationLoading}
                   required
                 />
               </div>
 
-              <button type="submit" className="btn-add-participant">
-                Guardar cambios
+              <button
+                type="submit"
+                className="btn-add-participant"
+                disabled={operationLoading}
+              >
+                {operationLoading ? "Guardando..." : "Guardar cambios"}
               </button>
 
               <button
                 type="button"
                 className="btn-cancel"
                 onClick={handleCancelEdit}
+                disabled={operationLoading}
               >
                 Cancelar
               </button>
             </form>
           ) : (
-            <ParticipantForm onAddParticipant={handleAddParticipant} />
+            <ParticipantForm
+              onAddParticipant={handleAddParticipant}
+              disabled={participantsLocked || operationLoading}
+            />
           )}
 
           <CoupleSelector
             participants={participants}
             onSetCouple={handleSetCouple}
+            disabled={participantsLocked || operationLoading}
           />
         </div>
 
@@ -319,6 +477,7 @@ function Home() {
             participants={participants}
             onEditParticipant={handleEditParticipant}
             onDeleteParticipant={handleDeleteParticipant}
+            disabled={participantsLocked || operationLoading}
           />
 
           {participants.length > 0 && (
@@ -333,6 +492,7 @@ function Home() {
                     partnerName={getPartnerName(participant)}
                     onEdit={handleEditParticipant}
                     onDelete={handleDeleteParticipant}
+                    disabled={participantsLocked || operationLoading}
                   />
                 ))}
               </div>
@@ -354,26 +514,52 @@ function Home() {
         <div className="draw-summary">
           <div>
             <Users size={20} />
-            <span>{participants.length} participantes</span>
+            <span>
+              {participants.length}{" "}
+              {participants.length === 1 ? "participante" : "participantes"}
+            </span>
           </div>
 
           <div>
             <Gift size={20} />
-            <span>{coupleCount} parejas registradas</span>
+            <span>
+              {coupleCount}{" "}
+              {coupleCount === 1 ? "pareja registrada" : "parejas registradas"}
+            </span>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="btn-draw"
-          onClick={handleGenerateDraw}
-          disabled={participants.length < 2}
-        >
-          <Shuffle size={20} />
-          {drawResult ? "Volver a sortear" : "Realizar sorteo"}
-        </button>
+        {!drawCompleted && !raffleClosed && (
+          <button
+            type="button"
+            className="btn-draw"
+            onClick={handleGenerateDraw}
+            disabled={
+              participants.length < 2 ||
+              drawLoading ||
+              operationLoading ||
+              Boolean(drawResult)
+            }
+          >
+            <Shuffle size={20} />
+            {drawLoading ? "Guardando sorteo..." : "Realizar sorteo"}
+          </button>
+        )}
 
-        {participants.length < 2 && (
+        {raffleClosed && (
+          <p className="form-hint">
+            Este sorteo está cerrado y no permite generar nuevos resultados.
+          </p>
+        )}
+
+        {drawCompleted && (
+          <p className="form-hint">
+            Este sorteo ya fue realizado. Las asignaciones son definitivas y no
+            se pueden modificar.
+          </p>
+        )}
+
+        {participants.length < 2 && !drawCompleted && (
           <p className="form-hint">
             Necesitás al menos dos participantes para realizar el sorteo.
           </p>

@@ -5,6 +5,7 @@ function ParticipantCard({
   partnerName,
   onEdit,
   onDelete,
+  disabled = false,
 }) {
   return (
     <article className="participant-card">
@@ -32,6 +33,7 @@ function ParticipantCard({
           onClick={() => onEdit(participant)}
           className="btn-edit"
           aria-label={`Editar a ${participant.nombre}`}
+          disabled={disabled}
         >
           <Pencil size={16} />
           Editar
@@ -42,6 +44,7 @@ function ParticipantCard({
           onClick={() => onDelete(participant.id)}
           className="btn-delete"
           aria-label={`Eliminar a ${participant.nombre}`}
+          disabled={disabled}
         >
           <Trash2 size={16} />
           Eliminar

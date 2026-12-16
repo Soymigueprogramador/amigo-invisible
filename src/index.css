@@ -553,3 +553,107 @@ button:disabled {
     width: 100%;
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ========================================
+   FASE 4 - RESULTADO PRIVADO
+======================================== */
+
+.private-result-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 25px;
+  background: #020617;
+}
+
+.private-result-card {
+  width: min(100%, 520px);
+  padding: 45px 35px;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 20px 60px #00000040;
+}
+
+.private-result-card > h1 {
+  margin-bottom: 35px;
+  color: #a78bfa;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.private-result-loading p {
+  color: #cbd5e1;
+  font-size: 15px;
+}
+
+.private-result-error h2 {
+  margin-bottom: 12px;
+  color: #fca5a5;
+  font-size: 20px;
+}
+
+.private-result-error p {
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.private-result-success h2 {
+  margin-bottom: 25px;
+  color: #c4b5fd;
+  font-size: 21px;
+}
+
+.private-result-recipient {
+  margin-bottom: 25px;
+  padding: 22px;
+  color: #ffffff;
+  background: #1e1b4b;
+  border: 1px solid #7c3aed;
+  border-radius: 14px;
+  font-size: 26px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.private-result-success > p:last-child {
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 550px) {
+  .private-result-card {
+    padding: 35px 22px;
+  }
+
+  .private-result-card > h1 {
+    font-size: 24px;
+  }
+
+  .private-result-success h2 {
+    font-size: 19px;
+  }
+
+  .private-result-recipient {
+    font-size: 23px;
+  }
+}

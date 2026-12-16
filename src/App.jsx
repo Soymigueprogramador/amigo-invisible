@@ -4,11 +4,26 @@ import "./index.css";
 import AdminLogin from "./components/AdminLogin";
 import RaffleForm from "./components/RaffleForm";
 import Home from "./pages/Home";
+import PrivateResult from "./pages/PrivateResult";
 
 import { verifyAdminSession } from "./services/authService";
 import { getRaffles, createRaffle } from "./services/raffleService";
 
 const App = () => {
+  const privateResultMatch = window.location.pathname.match(
+    /^\/resultado\/([^/]+)\/?$/
+  );
+
+  let privateToken = null;
+
+  if (privateResultMatch) {
+    try {
+      privateToken = decodeURIComponent(privateResultMatch[1]);
+    } catch {
+      privateToken = "";
+    }
+  }
+
   const [token, setToken] = useState(null);
   const [checkingSession, setCheckingSession] = useState(false);
   const [sessionValid, setSessionValid] = useState(false);
@@ -133,6 +148,11 @@ const App = () => {
       )
     );
   };
+
+  // La ruta pública se resuelve antes de exigir autenticación.
+  if (privateResultMatch) {
+    return <PrivateResult token={privateToken} />;
+  }
 
   if (!token) {
     return <AdminLogin onLogin={handleLogin} />;

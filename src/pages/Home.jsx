@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Gift, Users, Shuffle, CheckCircle, ArrowLeft } from "lucide-react";
+import {
+  Gift,
+  Users,
+  Shuffle,
+  CheckCircle,
+  ArrowLeft,
+  Link,
+  Copy,
+  RefreshCw,
+} from "lucide-react";
 
 import ParticipantForm from "../components/ParticipantForm";
 import ParticipantList from "../components/ParticipantList";
@@ -21,6 +30,11 @@ import {
   getSavedDraw,
 } from "../services/drawService";
 
+import {
+  getPrivateAccessStatus,
+  generatePrivateLinks,
+} from "../services/privateAccessService";
+
 function Home({ raffle, token, onBack, onRaffleUpdated }) {
   const [participants, setParticipants] = useState([]);
   const [editingParticipant, setEditingParticipant] = useState(null);
@@ -32,9 +46,20 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
   const [operationLoading, setOperationLoading] = useState(false);
   const [drawLoading, setDrawLoading] = useState(false);
 
+  const [privateAccessStatus, setPrivateAccessStatus] = useState(null);
+  const [privateLinks, setPrivateLinks] = useState([]);
+  const [privateLinksLoading, setPrivateLinksLoading] = useState(false);
+  const [copiedParticipantId, setCopiedParticipantId] = useState(null);
+
   const drawCompleted = raffle?.estado === "realizado";
   const raffleClosed = raffle?.estado === "cerrado";
   const participantsLocked = drawCompleted || raffleClosed;
+
+  const drawReady =
+    drawCompleted &&
+    Array.isArray(drawResult) &&
+    participants.length >= 2 &&
+    drawResult.length === participants.length;
 
   useEffect(() => {
     let active = true;
@@ -45,6 +70,8 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
         setMessage("");
         setDrawResult(null);
         setParticipants([]);
+        setPrivateAccessStatus(null);
+        setPrivateLinks([]);
 
         const currentParticipants = await getParticipants(raffle.id, token);
 
@@ -62,6 +89,34 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
 
         if (savedDraw) {
           setDrawResult(savedDraw.assignments);
+        }
+
+        if (raffle.estado === "realizado") {
+          try {
+            const status = await getPrivateAccessStatus(
+              raffle.id,
+              token
+            );
+
+            if (!active) return;
+
+            setPrivateAccessStatus(status);
+
+            if (status.inconsistent) {
+              setMessage(
+                "Se detectó una inconsistencia en los enlaces privados. No se podrán generar nuevos enlaces hasta revisar el problema."
+              );
+              setMessageType("error");
+            }
+          } catch (error) {
+            if (!active) return;
+
+            setMessage(
+              error.message ||
+                "No se pudo consultar el estado de los enlaces privados."
+            );
+            setMessageType("error");
+          }
         }
       } catch (error) {
         if (!active) return;
@@ -84,7 +139,7 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
     return () => {
       active = false;
     };
-  }, [raffle?.id, token]);
+  }, [raffle?.id, raffle?.estado, token]);
 
   const showMessage = (text, type = "error") => {
     setMessage(text);
@@ -301,6 +356,13 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
 
       setDrawResult(result.assignments);
 
+      setPrivateAccessStatus({
+        generated: false,
+        inconsistent: false,
+        total: 0,
+        expected: participants.length,
+      });
+
       showMessage("¡Sorteo guardado correctamente!", "success");
     } catch (error) {
       showMessage(
@@ -308,6 +370,83 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
       );
     } finally {
       setDrawLoading(false);
+    }
+  };
+
+  const handleGeneratePrivateLinks = async () => {
+    if (
+      !drawReady ||
+      !privateAccessStatus ||
+      privateAccessStatus.inconsistent ||
+      privateLinksLoading
+    ) {
+      return;
+    }
+
+    const alreadyGenerated = privateAccessStatus.generated;
+
+    const confirmationMessage = alreadyGenerated
+      ? "Ya existen enlaces privados para este sorteo.\n\nSi continuás, se generarán enlaces nuevos y los anteriores dejarán de funcionar.\n\n¿Querés regenerarlos?"
+      : "Se generará un enlace privado para cada participante.\n\nCada enlace permitirá consultar exclusivamente el nombre de su destinatario.\n\n¿Querés continuar?";
+
+    const confirmed = window.confirm(confirmationMessage);
+
+    if (!confirmed) return;
+
+    try {
+      setPrivateLinksLoading(true);
+      setMessage("");
+
+      const result = await generatePrivateLinks(raffle.id, token);
+
+      if (!result.links || result.links.length !== participants.length) {
+        throw new Error(
+          "La respuesta del servidor no contiene todos los enlaces esperados."
+        );
+      }
+
+      const generatedLinks = result.links.map((link) => ({
+        ...link,
+        url: `${window.location.origin}/resultado/${link.token}`,
+      }));
+
+      setPrivateLinks(generatedLinks);
+
+      setPrivateAccessStatus({
+        generated: true,
+        inconsistent: false,
+        total: result.total,
+        expected: participants.length,
+      });
+
+      showMessage(
+        "Enlaces generados correctamente. Copialos y guardalos antes de salir de esta pantalla.",
+        "success"
+      );
+    } catch (error) {
+      showMessage(
+        error.message || "No se pudieron generar los enlaces privados."
+      );
+    } finally {
+      setPrivateLinksLoading(false);
+    }
+  };
+
+  const handleCopyPrivateLink = async (participantId, url) => {
+    try {
+      await navigator.clipboard.writeText(url);
+
+      setCopiedParticipantId(participantId);
+
+      window.setTimeout(() => {
+        setCopiedParticipantId((current) =>
+          current === participantId ? null : current
+        );
+      }, 2000);
+    } catch {
+      showMessage(
+        "No se pudo copiar el enlace. Intentá copiarlo manualmente."
+      );
     }
   };
 
@@ -358,7 +497,11 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
           type="button"
           className="btn-cancel"
           onClick={onBack}
-          disabled={operationLoading || drawLoading}
+          disabled={
+            operationLoading ||
+            drawLoading ||
+            privateLinksLoading
+          }
         >
           <ArrowLeft size={18} />
           Volver a Mis sorteos
@@ -579,6 +722,139 @@ function Home({ raffle, token, onBack, onRaffleUpdated }) {
           </div>
         )}
       </section>
+
+      {drawCompleted && (
+        <section className="draw-section private-links-section">
+          <div className="draw-header">
+            <Link size={26} />
+
+            <div>
+              <h2>Enlaces privados</h2>
+              <p>
+                Generá un enlace individual para cada participante.
+              </p>
+            </div>
+          </div>
+
+          {!drawReady && (
+            <div className="status-message error" role="status">
+              No se pudo verificar que todas las asignaciones estén cargadas.
+              Por seguridad, la generación de enlaces está bloqueada.
+            </div>
+          )}
+
+          {privateAccessStatus?.inconsistent && (
+            <div className="status-message error" role="alert">
+              La cantidad de enlaces almacenados no coincide con la cantidad
+              de participantes. No se permite generar nuevos enlaces.
+            </div>
+          )}
+
+          {privateAccessStatus?.generated && (
+            <div className="draw-success" role="status">
+              <CheckCircle size={22} />
+
+              <div>
+                <h3>Enlaces generados</h3>
+                <p>
+                  Hay {privateAccessStatus.total} enlaces privados registrados
+                  para este sorteo.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!privateAccessStatus && (
+            <p className="form-hint">
+              No se pudo consultar el estado de los enlaces. Podés volver a
+              cargar el sorteo para intentarlo nuevamente.
+            </p>
+          )}
+
+          {privateAccessStatus?.generated && privateLinks.length === 0 && (
+            <p className="form-hint">
+              Los enlaces ya existen, pero sus tokens no se pueden recuperar
+              después de abandonar esta pantalla o recargarla. Si necesitás
+              compartirlos nuevamente, tendrás que regenerarlos. Los enlaces
+              anteriores dejarán de funcionar.
+            </p>
+          )}
+
+          {privateLinks.length > 0 && (
+            <>
+              <div className="status-message success" role="status">
+                Copiá y guardá todos los enlaces. Esta es la única oportunidad
+                de recuperar estos tokens.
+              </div>
+
+              <div className="participants-container">
+                {privateLinks.map((link) => (
+                  <article
+                    className="participant-card"
+                    key={link.participante_id}
+                  >
+                    <div>
+                      <h3>{link.nombre}</h3>
+                      <p>Enlace privado individual</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-cancel"
+                      onClick={() =>
+                        handleCopyPrivateLink(
+                          link.participante_id,
+                          link.url
+                        )
+                      }
+                      disabled={privateLinksLoading}
+                    >
+                      <Copy size={18} />
+                      {copiedParticipantId === link.participante_id
+                        ? "Copiado"
+                        : "Copiar enlace"}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="btn-draw"
+            onClick={handleGeneratePrivateLinks}
+            disabled={
+              !drawReady ||
+              !privateAccessStatus ||
+              privateAccessStatus.inconsistent ||
+              privateLinksLoading
+            }
+          >
+            {privateLinksLoading ? (
+              <>
+                <RefreshCw size={20} />
+                Generando enlaces...
+              </>
+            ) : privateAccessStatus?.generated ? (
+              <>
+                <RefreshCw size={20} />
+                Regenerar enlaces privados
+              </>
+            ) : (
+              <>
+                <Link size={20} />
+                Generar enlaces privados
+              </>
+            )}
+          </button>
+
+          <p className="form-hint">
+            Cada enlace permite consultar únicamente el nombre del destinatario
+            asignado. No compartas un mismo enlace con varios participantes.
+          </p>
+        </section>
+      )}
     </main>
   );
 }

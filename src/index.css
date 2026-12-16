@@ -562,6 +562,470 @@ button:disabled {
 
 
 
+/* =========================================
+   LOGIN DE ADMINISTRADOR
+========================================= */
+
+.admin-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.16), transparent 42%),
+    #020617;
+}
+
+.admin-login__form {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 42px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+.admin-login__form h1 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -1px;
+  text-align: center;
+}
+
+.admin-login__form > p:not(.admin-login__error) {
+  margin: -8px 0 12px;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.admin-login__form label,
+.raffle-form__field label {
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-login__form input,
+.raffle-form__field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: #f8fafc;
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  outline: none;
+  font: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.admin-login__form input::placeholder,
+.raffle-form__field input::placeholder {
+  color: #64748b;
+}
+
+.admin-login__form input:focus,
+.raffle-form__field input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+}
+
+.admin-login__form input:disabled,
+.raffle-form__field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-login__form button,
+.raffle-form__submit {
+  min-height: 48px;
+  padding: 12px 18px;
+  color: #fff;
+  background: #7c3aed;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.admin-login__form button:hover:not(:disabled),
+.raffle-form__submit:hover:not(:disabled) {
+  background: #6d28d9;
+  transform: translateY(-1px);
+}
+
+.admin-login__form button:disabled,
+.raffle-form__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.admin-login__error {
+  margin: 0;
+  padding: 12px 14px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 9px;
+  font-size: 0.88rem;
+}
+
+
+/* =========================================
+   PANEL DE ADMINISTRACIÓN
+========================================= */
+
+.admin-dashboard {
+  width: min(100% - 40px, 1050px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 48px 0;
+  color: #f8fafc;
+}
+
+.admin-dashboard__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.admin-dashboard__header h1 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 750;
+  letter-spacing: -1.2px;
+}
+
+.admin-dashboard__header p {
+  margin: 7px 0 0;
+  color: #94a3b8;
+}
+
+.admin-dashboard__logout {
+  padding: 10px 16px;
+  color: #cbd5e1;
+  background: transparent;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.admin-dashboard__logout:hover {
+  color: #fff;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: #ef4444;
+}
+
+.admin-dashboard__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 30px;
+  padding: 13px 16px;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.admin-dashboard__status-indicator {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  background: #22c55e;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+
+/* =========================================
+   FORMULARIO DE CREACIÓN
+========================================= */
+
+.raffle-form-card {
+  margin-bottom: 38px;
+  padding: 28px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 16px;
+}
+
+.raffle-form-card__header {
+  margin-bottom: 24px;
+}
+
+.raffle-form-card__header h2,
+.raffles-section__header h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.raffle-form-card__header p,
+.raffles-section__header p {
+  margin: 7px 0 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.raffle-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.raffle-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.raffle-form__field label span {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.raffle-form__field input[type="date"] {
+  color-scheme: dark;
+}
+
+.raffle-form__submit {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-width: 170px;
+}
+
+.raffle-form__message {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+}
+
+.raffle-form__message--error {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.raffle-form__message--success {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+
+/* =========================================
+   MIS SORTEOS
+========================================= */
+
+.raffles-section {
+  padding: 28px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 16px;
+}
+
+.raffles-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.raffles-section__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.16);
+  border: 1px solid rgba(124, 58, 237, 0.25);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.raffles-empty {
+  padding: 38px 20px;
+  text-align: center;
+  background: #020617;
+  border: 1px dashed #334155;
+  border-radius: 12px;
+}
+
+.raffles-empty h3 {
+  margin: 0 0 8px;
+  color: #e2e8f0;
+  font-size: 1.05rem;
+}
+
+.raffles-empty p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.raffles-section__message {
+  color: #94a3b8;
+  text-align: center;
+}
+
+.raffles-section__error {
+  padding: 12px 14px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 9px;
+}
+
+.raffles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.raffle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px;
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.raffle-card:hover {
+  border-color: rgba(139, 92, 246, 0.55);
+  transform: translateY(-2px);
+}
+
+.raffle-card__info h3 {
+  margin: 0 0 10px;
+  color: #f8fafc;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.raffle-card__details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.raffle-card__status {
+  padding: 4px 9px;
+  color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.15);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.raffle-card__button {
+  flex-shrink: 0;
+  padding: 10px 15px;
+  color: #fff;
+  background: rgba(124, 58, 237, 0.16);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.raffle-card__button:hover {
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 640px) {
+  .admin-login__form {
+    padding: 30px 22px;
+  }
+
+  .admin-dashboard {
+    width: min(100% - 28px, 1050px);
+    padding: 30px 0;
+  }
+
+  .admin-dashboard__header {
+    align-items: flex-start;
+  }
+
+  .admin-dashboard__header h1 {
+    font-size: 1.7rem;
+  }
+
+  .admin-dashboard__logout {
+    padding: 9px 11px;
+    font-size: 0.8rem;
+  }
+
+  .raffle-form-card,
+  .raffles-section {
+    padding: 22px 18px;
+  }
+
+  .raffle-form {
+    grid-template-columns: 1fr;
+  }
+
+  .raffle-form__submit {
+    width: 100%;
+  }
+
+  .raffle-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .raffle-card__button {
+    width: 100%;
+  }
+}
+
+
+
+
+
 
 
 

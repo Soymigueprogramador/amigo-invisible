@@ -104,7 +104,9 @@ const App = () => {
 
       setRaffles(result.raffles || []);
     } catch (error) {
-      setRaffleError(error.message || "No se pudieron cargar los sorteos.");
+      setRaffleError(
+        error.message || "No se pudieron cargar los sorteos."
+      );
     } finally {
       setLoadingRaffles(false);
     }
@@ -126,7 +128,9 @@ const App = () => {
 
       return true;
     } catch (error) {
-      setRaffleError(error.message || "No se pudo crear el sorteo.");
+      setRaffleError(
+        error.message || "No se pudo crear el sorteo."
+      );
 
       return false;
     } finally {
@@ -178,48 +182,95 @@ const App = () => {
   }
 
   return (
-    <main>
-      <h1>Amigo Invisible</h1>
+    <main className="admin-dashboard">
+      <header className="admin-dashboard__header">
+        <div>
+          <h1>Amigo Invisible</h1>
+          <p>Panel de administración</p>
+        </div>
 
-      <p>Sesión de administrador verificada correctamente.</p>
+        <button
+          className="admin-dashboard__logout"
+          type="button"
+          onClick={handleLogout}
+        >
+          Cerrar sesión
+        </button>
+      </header>
 
-      <RaffleForm onCreate={handleCreateRaffle} loading={loadingCreate} />
+      <div className="admin-dashboard__status">
+        <span className="admin-dashboard__status-indicator"></span>
+        Sesión de administrador verificada correctamente.
+      </div>
 
-      <section>
-        <h2>Mis sorteos</h2>
+      <RaffleForm
+        onCreate={handleCreateRaffle}
+        loading={loadingCreate}
+      />
 
-        {loadingRaffles && <p>Cargando sorteos...</p>}
+      <section className="raffles-section">
+        <div className="raffles-section__header">
+          <div>
+            <h2>Mis sorteos</h2>
+            <p>Administrá los sorteos que hayas creado.</p>
+          </div>
 
-        {raffleError && <p role="alert">Error: {raffleError}</p>}
+          <span className="raffles-section__count">
+            {raffles.length}
+          </span>
+        </div>
+
+        {loadingRaffles && (
+          <p className="raffles-section__message">
+            Cargando sorteos...
+          </p>
+        )}
+
+        {raffleError && (
+          <p className="raffles-section__error" role="alert">
+            Error: {raffleError}
+          </p>
+        )}
 
         {!loadingRaffles && !raffleError && raffles.length === 0 && (
-          <p>Todavía no hay sorteos registrados.</p>
+          <div className="raffles-empty">
+            <h3>Todavía no hay sorteos</h3>
+            <p>
+              Cuando crees tu primer sorteo, aparecerá en esta sección.
+            </p>
+          </div>
         )}
 
         {raffles.length > 0 && (
-          <ul>
+          <div className="raffles-list">
             {raffles.map((raffle) => (
-              <li key={raffle.id}>
-                <strong>{raffle.nombre}</strong>
-                {" - "}
-                {raffle.estado}
+              <article className="raffle-card" key={raffle.id}>
+                <div className="raffle-card__info">
+                  <h3>{raffle.nombre}</h3>
 
-                {raffle.fecha_sorteo && <> - {raffle.fecha_sorteo}</>}
+                  <div className="raffle-card__details">
+                    <span className="raffle-card__status">
+                      {raffle.estado}
+                    </span>
 
-                {" "}
+                    {raffle.fecha_sorteo && (
+                      <span>{raffle.fecha_sorteo}</span>
+                    )}
+                  </div>
+                </div>
 
-                <button type="button" onClick={() => setSelectedRaffle(raffle)}>
+                <button
+                  className="raffle-card__button"
+                  type="button"
+                  onClick={() => setSelectedRaffle(raffle)}
+                >
                   Administrar sorteo
                 </button>
-              </li>
+              </article>
             ))}
-          </ul>
+          </div>
         )}
       </section>
-
-      <button type="button" onClick={handleLogout}>
-        Cerrar sesión
-      </button>
     </main>
   );
 };

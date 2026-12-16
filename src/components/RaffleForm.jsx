@@ -8,7 +8,6 @@ const RaffleForm = ({ onCreate, loading }) => {
 
   const handleNameChange = (event) => {
     const value = event.target.value;
-
     const cleanedValue = value.replace(/[^\p{L}\s]/gu, "");
 
     setNombre(cleanedValue);
@@ -49,14 +48,15 @@ const RaffleForm = ({ onCreate, loading }) => {
   };
 
   return (
-    <section>
-      <h2>Crear nuevo sorteo</h2>
+    <section className="raffle-form-card">
+      <div className="raffle-form-card__header">
+        <h2>Crear nuevo sorteo</h2>
+        <p>Organizá un nuevo intercambio de regalos.</p>
+      </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="raffle-name">
-            Nombre del sorteo
-          </label>
+      <form className="raffle-form" onSubmit={handleSubmit}>
+        <div className="raffle-form__field">
+          <label htmlFor="raffle-name">Nombre del sorteo</label>
 
           <input
             id="raffle-name"
@@ -69,9 +69,9 @@ const RaffleForm = ({ onCreate, loading }) => {
           />
         </div>
 
-        <div>
+        <div className="raffle-form__field">
           <label htmlFor="raffle-date">
-            Fecha del sorteo (opcional)
+            Fecha del sorteo <span>(opcional)</span>
           </label>
 
           <input
@@ -88,18 +88,22 @@ const RaffleForm = ({ onCreate, loading }) => {
         </div>
 
         {error && (
-          <p role="alert" aria-live="assertive">
+          <p className="raffle-form__message raffle-form__message--error" role="alert" aria-live="assertive">
             {error}
           </p>
         )}
 
         {success && (
-          <p role="status" aria-live="polite">
+          <p className="raffle-form__message raffle-form__message--success" role="status" aria-live="polite">
             {success}
           </p>
         )}
 
-        <button type="submit" disabled={loading}>
+        <button
+          className="raffle-form__submit"
+          type="submit"
+          disabled={loading}
+        >
           {loading ? "Creando sorteo..." : "Crear sorteo"}
         </button>
       </form>
